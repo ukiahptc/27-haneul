@@ -324,6 +324,12 @@
   }
 
   // ───────────────────────── ① 대시보드 ─────────────────────────
+  function isSunday(dateStr) { const d = parseYmd(dateStr); return !!d && d.getDay() === 0; }
+  function nextReading(dateStr) {
+    const d = parseYmd(dateStr); d.setDate(d.getDate() + 1);
+    const r = rows('통독').find(x => x['날짜'] === ymd(d));
+    return r ? r['범위'] : '통독 범위가 등록되지 않았어요';
+  }
   function renderHome() {
     const today = todayStr();
     const reading = rows('통독').find(r => r['날짜'] === today);
@@ -336,7 +342,7 @@
       <div class="dash-grid">
         <div class="card fig span2">
           <div class="kicker">${bubble('book', 'white')} 오늘 통독</div>
-          ${reading ? `<div class="reading">${esc(reading['범위'])}</div>` : `<div class="muted">오늘 통독 범위가 등록되지 않았어요</div>`}
+          ${reading ? `<div class="reading">${esc(reading['범위'])}</div>` : isSunday(today) ? `<div class="muted">주일은 통독을 쉬어요. 내일 ${esc(nextReading(today))}</div>` : `<div class="muted">오늘 통독 범위가 등록되지 않았어요</div>`}
         </div>
         <div class="card span2">
           <div class="kicker">${bubble('sparkle', 'butter')} 이번 주 암송</div>
