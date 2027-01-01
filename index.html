@@ -2,17 +2,58 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>27년 하늘</title>
-  <meta http-equiv="refresh" content="0; url=darakbang/">
-  <script>location.replace('darakbang/' + location.search + location.hash);</script>
-  <style>
-    body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; background: #FBF6EE; color: #7A6760; max-width: 480px; margin: 0 auto; padding: 120px 16px; text-align: center; }
-    a { color: #7B3B6E; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FBF6EE">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="다락방">
+  <title>박준원 다락방</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="site/style.css">
+  <link rel="apple-touch-icon" sizes="180x180" href="darakbang/icons/icon-180.png">
+  <link rel="icon" href="darakbang/icons/icon-192.png">
+  <link rel="manifest" href="site/manifest.webmanifest">
 </head>
 <body>
-  <p>다락방 페이지로 이동 중…</p>
-  <p><a href="darakbang/">바로 가기</a></p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="fig-logo" viewBox="0 0 64 64">
+      <path d="M32 8c2 6 4 8 10 12 8 6 12 14 12 22 0 12-10 18-22 18S10 54 10 42c0-8 4-16 12-22 6-4 8-6 10-12z" fill="#6B2D5C"/>
+      <path d="M32 22c7 0 14 8 14 18 0 7-6 12-14 12S18 47 18 40c0-10 7-18 14-18z" fill="#D98E9A"/>
+      <path d="M32 29c4 0 8 5 8 11 0 4-3 7-8 7s-8-3-8-7c0-6 4-11 8-11z" fill="#F5E1E4"/>
+      <g fill="#6B2D5C">
+        <circle cx="28" cy="36" r="1.1"/><circle cx="36" cy="36" r="1.1"/><circle cx="32" cy="41" r="1.1"/>
+        <circle cx="29" cy="43" r="1"/><circle cx="35" cy="43" r="1"/><circle cx="32" cy="33" r="1"/>
+      </g>
+      <path d="M32 8c-3-3-8-4-12-2 3 1 5 3 7 6" fill="#5B7A4E"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <svg class="logo" aria-hidden="true"><use href="#fig-logo"/></svg>
+  <div>
+    <div class="group">무화과 그룹</div>
+    <div class="room">박준원 다락방</div>
+  </div>
+  <a class="door" href="darakbang/"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>리더십</a>
+</header>
+
+<main id="main"></main>
+
+<nav class="tabbar">
+  <a href="#home" data-tab="home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4l8 7.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg>홈</a>
+  <a href="#plan" data-tab="plan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5z"/><path d="M12 6.5v13"/></svg>통독표</a>
+  <a href="#me" data-tab="me">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>내 기록</a>
+</nav>
+
+<div id="toast" role="status"><span></span><button type="button" class="hidden">되돌리기</button></div>
+
+<script src="site/plan.js"></script>
+<script src="site/app.js"></script>
 </body>
 </html>
