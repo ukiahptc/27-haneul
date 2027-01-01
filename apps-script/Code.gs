@@ -7,6 +7,7 @@
  *  3. 상단 함수 선택에서 setup 고르고 ▶ 실행 (권한 허용: 시트 + 드라이브) → 탭 자동 생성
  *     (코드를 새로 붙여넣은 뒤에도 setup을 한 번 더 실행하면 새 탭과 사진 폴더가 생김)
  *  4. 배포 → 새 배포 → 유형: 웹 앱 / 실행 사용자: 나 / 액세스: 모든 사용자 → 배포
+ *     (관리자용) 스크립트 속성 ADMIN_PASSWORD 추가 → 순원 사이트에서 통독·일정을 등록할 때 쓰는 비밀번호
  *  5. 나온 웹 앱 URL을 사이트 config.js의 API_URL에 붙여넣기
  */
 
@@ -23,14 +24,22 @@ const SCHEMA = {
   '사진첩':   ['id', '작성일시', '설명', '파일IDs', '작성자', '삭제'],
 };
 
+// 순원 사이트(대문)용 탭. 비밀번호 없이 누구나 읽고, 관리자(ADMIN_PASSWORD)만 씀.
+// 리더십 데이터와 섞이지 않도록 SCHEMA와 따로 둠.
+const PUBLIC_SCHEMA = {
+  '순원통독': ['id', '책', '시작장', '끝장', '시작일', '종료일', '삭제'],
+  '순원일정': ['id', '날짜', '종료일', '시작', '종료', '제목', '장소', '메모', '삭제'],
+};
+
 // ───────────────────────── 설치 ─────────────────────────
 
 function setup() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  Object.keys(SCHEMA).forEach(name => {
+  const tabs = Object.assign({}, SCHEMA, PUBLIC_SCHEMA);
+  Object.keys(tabs).forEach(name => {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
-    const cols = SCHEMA[name];
+    const cols = tabs[name];
     migrate_(sh, cols); // 열 구조가 바뀐 탭은 기존 데이터를 이름 기준으로 옮김
     sh.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
     sh.setFrozenRows(1);
@@ -74,6 +83,12 @@ function checkToken_(token) {
   return !!token && token === expectedToken_();
 }
 
+function expectedAdminToken_() {
+  const pw = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
+  if (!pw) throw new Error('스크립트 속성에 ADMIN_PASSWORD가 없습니다.');
+  return tokenOf_(pw + '|admin');
+}
+
 // ───────────────────────── HTTP 진입점 ─────────────────────────
 
 function doGet(e) {
@@ -82,6 +97,11 @@ function doGet(e) {
     if (p.action === 'login') {
       const ok = tokenOf_(String(p.password || '')) === expectedToken_();
       return json_({ ok, token: ok ? expectedToken_() : null });
+    }
+    if (p.action === 'public') { // 순원 사이트: 순원용 탭만 공개
+      const data = {};
+      Object.keys(PUBLIC_SCHEMA).forEach(n => data[n] = readSheet_(n));
+      return json_({ ok: true, data });
     }
     if (!checkToken_(p.token)) return json_({ ok: false, error: 'unauthorized' });
 
@@ -101,6 +121,16 @@ function doPost(e) {
   let body = {};
   try { body = JSON.parse(e.postData.contents || '{}'); } catch (_) {}
   try {
+    if (body.action === 'adminLogin') {
+      const ok = tokenOf_(String(body.password || '') + '|admin') === expectedAdminToken_();
+      return json_({ ok, token: ok ? expectedAdminToken_() : null });
+    }
+    if (PUBLIC_SCHEMA[body.sheet]) { // 순원용 탭은 관리자만 쓰기
+      if (!body.token || body.token !== expectedAdminToken_()) return json_({ ok: false, error: 'unauthorized' });
+      if (body.action === 'save')   return json_({ ok: true, row: saveRow_(body.sheet, body.row || {}) });
+      if (body.action === 'delete') return json_({ ok: deleteRow_(body.sheet, body.id) });
+      return json_({ ok: false, error: 'unknown action' });
+    }
     if (!checkToken_(body.token)) return json_({ ok: false, error: 'unauthorized' });
     if (body.action === 'save')   return json_({ ok: true, row: saveRow_(body.sheet, body.row || {}) });
     if (body.action === 'delete') return json_({ ok: deleteRow_(body.sheet, body.id) });
@@ -117,8 +147,10 @@ function json_(obj) {
 
 // ───────────────────────── 읽기/쓰기 ─────────────────────────
 
+function colsOf_(name) { return SCHEMA[name] || PUBLIC_SCHEMA[name]; }
+
 function sheetOf_(name) {
-  if (!SCHEMA[name]) throw new Error('없는 탭: ' + name);
+  if (!colsOf_(name)) throw new Error('없는 탭: ' + name);
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
   if (!sh) throw new Error('탭이 없습니다. setup을 먼저 실행하세요: ' + name);
   return sh;
@@ -126,7 +158,7 @@ function sheetOf_(name) {
 
 function readSheet_(name) {
   const sh = sheetOf_(name);
-  const cols = SCHEMA[name];
+  const cols = colsOf_(name);
   const last = sh.getLastRow();
   if (last < 2) return [];
   const values = sh.getRange(2, 1, last - 1, cols.length).getValues();
@@ -152,7 +184,7 @@ function cell_(v) {
 
 function saveRow_(name, row) {
   const sh = sheetOf_(name);
-  const cols = SCHEMA[name];
+  const cols = colsOf_(name);
   const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
 
   let rowIndex = row.id ? findRow_(sh, row.id) : -1;
@@ -182,7 +214,7 @@ function deleteRow_(name, id) {
       try { DriveApp.getFileById(fid).setTrashed(true); } catch (_) {}
     });
   }
-  sh.getRange(rowIndex, SCHEMA[name].length).setValue('Y');
+  sh.getRange(rowIndex, colsOf_(name).length).setValue('Y');
   return true;
 }
 
