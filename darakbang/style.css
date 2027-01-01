@@ -55,6 +55,7 @@ svg.ic { width: 1.2em; height: 1.2em; vertical-align: -0.22em; stroke: currentCo
 #login button { width: 100%; margin-top: 12px; padding: 15px; border-radius: var(--r-btn); background: var(--fig); color: #fff; font-weight: 700; box-shadow: 0 4px 0 #5E2B54; }
 #login button:active { box-shadow: 0 1px 0 #5E2B54; transform: translateY(3px); }
 #login .error { color: var(--danger); font-size: 14px; min-height: 22px; margin-top: 10px; }
+#login .back { padding: 12px; font-size: 14px; font-weight: 700; text-decoration: none; }
 #login .preview-note { margin-top: 28px; font-size: 13px; color: var(--ink-3); line-height: 1.6; }
 
 /* ── 앱 뼈대 ────────────────────────────────── */
