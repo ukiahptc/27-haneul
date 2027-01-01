@@ -419,6 +419,7 @@
       save: v => {
         if (!readingOk(v) || v['종료일'] < v['시작일']) throw new Error('장과 날짜를 확인해 주세요');
         if (!split(+v['시작장'], +v['끝장'], v['시작일'], v['종료일']).length) throw new Error('일요일을 빼면 읽을 날이 없어요');
+        if (pub['순원통독'].some(x => x.id !== (cur && cur.id) && x['책'] === v['책'] && x['시작일'] <= v['종료일'] && x['종료일'] >= v['시작일'])) throw new Error(`이 기간에 ${v['책']} 통독이 이미 등록돼 있어요`);
         return write({ action: 'save', sheet: '순원통독', row: Object.assign(cur ? { id: cur.id } : {}, v) }, '통독을 등록했어요');
       } });
     const el = form.elements, note = form.querySelector('.plan-note');
