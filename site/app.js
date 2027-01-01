@@ -143,16 +143,21 @@
   const count = ids => ids.reduce((n, i) => n + read.has(i), 0);
   const isDone = d => d.ids.every(i => read.has(i));
 
-  // 읽은 만큼 차오르는 무화과 (ratio 0~1)
+  // 읽은 만큼 차오르는 무화과 (ratio 0~1). 0이면 자고, 읽기 시작하면 눈을 뜨고, 다 읽으면 활짝 웃음
+  const FIG = 'M32 11c3.4 0 4.6 3 6.4 5.8C42.4 23 56 27 56 41c0 12-10.6 19-24 19S8 53 8 41c0-14 13.6-18 17.6-24.2C27.4 14 28.6 11 32 11z';
+  const LINE = 'fill="none" stroke="#4A2A48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+  const FACE = {
+    sleep: `<path d="M20.5 41c1.5 2.2 4.5 2.2 6 0M37.5 41c1.5 2.2 4.5 2.2 6 0M30.5 47.5h3" ${LINE}/>`,
+    awake: '<g fill="#4A2A48"><circle cx="23.5" cy="41" r="3"/><circle cx="40.5" cy="41" r="3"/></g><g fill="#fff"><circle cx="24.6" cy="39.9" r="1.1"/><circle cx="41.6" cy="39.9" r="1.1"/></g><path d="M28.5 45c.6 2.4  2.9  2.4  3.5 .2.6  2.2 2.9  2.2 3.5-.2" fill="none" stroke="#4A2A48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    happy: `<path d="M20 42.5c1.5-4 5.5-4 7 0M37 42.5c1.5-4 5.5-4 7 0" ${LINE}/><path d="M28 45.5h8c0 6-8 6-8 0z" fill="#C8506C" stroke="#4A2A48" stroke-width="1.8" stroke-linejoin="round"/>`,
+  };
   function figFill(ratio, id) {
-    const y = 60 - 52 * ratio;
-    return `<svg class="figfill" viewBox="6 2 52 60" aria-hidden="true">
-      <clipPath id="${id}"><path d="M32 8c2 6 4 8 10 12 8 6 12 14 12 22 0 12-10 18-22 18S10 54 10 42c0-8 4-16 12-22 6-4 8-6 10-12z"/></clipPath>
-      <g clip-path="url(#${id})"><rect x="8" y="6" width="48" height="56" fill="#F1E3EE"/>
-      <rect class="lvl" x="8" y="${y}" width="48" height="56" fill="#E39AA6"/></g>
-      <path d="M32 8c2 6 4 8 10 12 8 6 12 14 12 22 0 12-10 18-22 18S10 54 10 42c0-8 4-16 12-22 6-4 8-6 10-12z" fill="none" stroke="#5E2B54" stroke-width="3"/>
-      <g fill="#5E2B54"><circle cx="26" cy="35" r="1.5"/><circle cx="38" cy="35" r="1.5"/><circle cx="32" cy="41" r="1.5"/><circle cx="25" cy="46" r="1.5"/><circle cx="39" cy="46" r="1.5"/><circle cx="32" cy="30" r="1.5"/><circle cx="32" cy="51" r="1.5"/></g>
-      <path d="M32 9c-3-4-8-5-12-3 3 1 5 3 7 6" fill="#8DB07E"/></svg>`;
+    const face = ratio >= 1 ? 'happy' : ratio > 0 ? 'awake' : 'sleep';
+    return `<svg class="figfill ${face}" viewBox="3 0 58 64" aria-hidden="true">
+      <clipPath id="${id}"><path d="${FIG}"/></clipPath>
+      <path d="${FIG}" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+      <g clip-path="url(#${id})"><rect x="6" y="8" width="52" height="54" fill="#F0E2F2"/><rect class="lvl" x="6" y="${60 - 50 * ratio}" width="52" height="54" fill="#C896D1"/></g>
+      <path d="M15.5 36c1-5 4-8 8-10" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="18.5" cy="46.5" rx="4" ry="2.7" fill="#F58FA6"/><ellipse cx="45.5" cy="46.5" rx="4" ry="2.7" fill="#F58FA6"/>${FACE[face]}<path d="M32 14c-.4-3 .2-5.4 1.6-7.4" fill="none" stroke="#7A5A3C" stroke-width="3" stroke-linecap="round"/><path d="M32.5 10.5c3-6.5 10-8 15.5-5-2.5 6-9.5 8.5-15.5 5z" fill="#9CC486"/><path d="M31 11.5c-2.5-5-8-6-12.5-3.5 2.5 5 8 6.5 12.5 3.5z" fill="#83B06E"/></svg>`;
   }
 
   let toastTimer, undoFn;
