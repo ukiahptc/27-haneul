@@ -10,8 +10,6 @@
   BOOKS.forEach(b => { b.start = TOTAL; TOTAL += b.n; BOOK[b.name] = b; });
   const unit = name => name === '시편' ? '편' : '장';
 
-  const ABBR = '창 출 레 민 신 수 삿 룻 삼상 삼하 왕상 왕하 대상 대하 스 느 에 욥 시 잠 전 아 사 렘 애 겔 단 호 욜 암 옵 욘 미 나 합 습 학 슥 말 마 막 눅 요 행 롬 고전 고후 갈 엡 빌 골 살전 살후 딤전 딤후 딛 몬 히 약 벧전 벧후 요일 요이 요삼 유 계'.split(' ');
-  BOOKS.forEach((b, i) => { b.abbr = ABBR[i]; });
 
   // ───────────── 날짜
   const DOW = '일월화수목금토';
@@ -39,7 +37,7 @@
     const chs = [];
     for (let c = from; c <= to; c++) chs.push({ id: b.start + c - 1, c });
     const r = from === to ? from : from + '-' + to;
-    return { book: b.name, chs, label: `${b.name} ${r}${unit(b.name)}`, r, abbr: b.abbr };
+    return { book: b.name, chs, label: `${b.name} ${r}${unit(b.name)}` };
   }
   const readingOk = r => BOOK[r['책']] && isDate(r['시작일']) && isDate(r['종료일']) && +r['시작장'] >= 1 && +r['끝장'] >= +r['시작장'] && +r['끝장'] <= BOOK[r['책']].n;
   let DAYS = [], BY = {};
@@ -91,7 +89,7 @@
     return { ok: true };
   }
 
-  // ───────────── 기록: 장마다 1비트 → 짧은 글자(기록 코드). 저장과 옮기기에 같은 형식을 씀
+  // ───────────── 기록: 장마다 1비트 → 짧은 글자(기록 코드). 
   const KEY = 'dr_tongdok_v1';
   let read = new Set(), canSave = true;
   function encode(set) {
@@ -124,7 +122,6 @@
   // ───────────── 화면 도구
   const ICON = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    pin: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
     left: '<path d="M14.5 6l-6 6 6 6"/>',
     right: '<path d="M9.5 6l6 6-6 6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -136,8 +133,6 @@
     down: '<path d="M6 9.5l6 6 6-6"/>',
     user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    copy: '<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h1"/>',
-    move: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
     trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
   };
   const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -182,7 +177,7 @@
   }
 
   // ───────────── 화면
-  let tab = 'home', month = today.slice(0, 7), picked = today, more = 5, just = null, askReset = false;
+  let tab = 'home', month = today.slice(0, 7), picked = null, more = 5, just = null, askReset = false;
   const opened = new Set();  // 펼친 날
   const cleared = new Set(); // 이번에 지운 밀린 날 (줄 그어진 채로 잠시 남겨 둠)
 
@@ -194,22 +189,22 @@
   }
 
   function dayRow(d) {
-    const n = count(d.ids), done = n === d.ids.length, open = opened.has(d.date);
-    return `<div class="dayrow ${done ? 'on' : ''} ${just === d.date ? 'just' : ''}">
+    const n = count(d.ids), done = n === d.ids.length, one = d.ids.length === 1, open = !one && opened.has(d.date);
+    return `<div class="dayrow ${done ? 'on' : ''} ${d.date === today ? 'now' : ''} ${just === d.date ? 'just' : ''}">
       <div class="line">
         <button type="button" class="tick ${done ? 'on' : ''}" role="checkbox" aria-checked="${done ? true : n ? 'mixed' : false}" aria-label="${d.label} 전체" data-day="${d.date}"><span class="box ${n && !done ? 'half' : ''}">${ic('tick')}</span></button>
-        <button type="button" class="open" aria-expanded="${open}" data-open="${d.date}">
+        <button type="button" class="open" ${one ? `tabindex="-1" data-day="${d.date}"` : `aria-expanded="${open}" data-open="${d.date}"`}>
           <span class="what"><span class="when">${ko(d.date)}</span><span class="strike">${d.label}</span></span>
-          ${n && !done ? `<span class="tag">${n}/${d.ids.length}</span>` : ''}${ic('down')}
+          ${d.date === today ? '<span class="tag">오늘</span>' : ''}${n && !done ? `<span class="tag">${n}/${d.ids.length}</span>` : ''}${one ? '' : ic('down')}
         </button>
       </div>
       ${open ? `<div class="chs">${d.parts.map(p => `<p>${p.book}</p><div>${p.chs.map(c => chapterBtn(p.book, c)).join('')}</div>`).join('')}</div>` : ''}
     </div>`;
   }
 
-  // 하루 분량을 장별 할 일로
-  function readingCard(date) {
-    const d = BY[date], name = date === today ? '오늘 통독' : ko(date) + ' 통독';
+  // 오늘 분량을 장별 할 일로
+  function todayCard() {
+    const date = today, d = BY[date], name = '오늘 통독';
     if (!d) {
       const next = DAYS.find(x => x.date > date);
       const head = !loaded && !DAYS.length ? ['불러오는 중이에요', '']
@@ -221,7 +216,7 @@
     return `<div class="card today">
       <div class="hero"><div class="txt"><div class="day">${name}</div><div class="range">${d.label}</div><div class="cnt">${all}${u} 중 ${n}${u} 읽음</div></div>${figFill(n / all, 'f1')}</div>
       <div class="todo ${all > 6 ? 'two' : ''}">${d.parts.map(p => p.chs.map(c => chapterBtn(p.book, c, true)).join('')).join('')}</div>
-      ${done ? `<div class="done-msg">${ic('tick')}이날 분량을 다 읽었어요</div>` : all > 1 ? `<button type="button" class="all" data-all="${date}">${ic('tick')}이날 분량 모두 체크</button>` : ''}
+      ${done ? `<div class="done-msg">${ic('tick')}오늘 분량을 다 읽었어요</div>` : all > 1 ? `<button type="button" class="all" data-all="${date}">${ic('tick')}오늘 분량 모두 체크</button>` : ''}
     </div>`;
   }
 
@@ -241,49 +236,53 @@
     const rows = DAYS.filter(d => d.date < today && (!isDone(d) || cleared.has(d.date)));
     const left = rows.filter(d => !isDone(d)).length;
     const show = rows.slice(0, more + rows.length - left);
-    const up = eventsIn(today, addDay(today, 30)).slice(0, 5);
     main.innerHTML = `
       ${canSave ? '' : '<div class="warn">이 브라우저에는 체크한 기록이 저장되지 않아요. 사파리나 크롬의 일반 창에서 열어 주세요.</div>'}
       <div class="today-line">${ic('sun')}${ko(today)}</div>
-      ${readingCard(today)}
+      ${todayCard()}
       ${rows.length ? `<h2>${bubble('clock', 'flesh')}밀린 분량<small>${left ? left + '일 남음' : '다 지웠어요'}</small></h2>
         <div class="card days">${show.map(dayRow).join('')}</div>
         ${rows.length > show.length || left > 1 ? `<div class="btns">
           ${rows.length > show.length ? `<button type="button" class="btn" data-more>${ic('down')}더 보기</button>` : ''}
           ${left > 1 ? `<button type="button" class="btn" data-catch>${ic('tick')}어제까지 다 읽었어요</button>` : ''}
-        </div>` : ''}` : ''}
-      ${up.length ? `<h2>${bubble('calendar', 'butter')}다가오는 일정</h2><div class="card events">${up.map(eventRow).join('')}</div>` : ''}`;
+        </div>` : ''}` : ''}`;
   }
 
-  // ───────────── 캘린더: 한 달 분량 + 일정
+  // ───────────── 통독표: 한 달 분량을 날짜순으로 나열
   const monthEnd = m => ymd(new Date(+m.slice(0, 4), +m.slice(5), 0));
+  const monthHead = () => `<div class="cal-head"><button type="button" data-move="-1" aria-label="이전 달">${ic('left')}</button><h1>${+month.slice(0, 4)}년 ${+month.slice(5)}월</h1><button type="button" data-move="1" aria-label="다음 달">${ic('right')}</button></div>`;
   function monthBooks(m) { // 그 달에 읽는 책별 장
     const map = new Map();
     DAYS.filter(d => d.date.startsWith(m)).forEach(d => d.parts.forEach(p => { if (!map.has(p.book)) map.set(p.book, new Set()); p.chs.forEach(c => map.get(p.book).add(c.id)); }));
     return [...map].map(([book, set]) => ({ book, ids: [...set] }));
   }
-  function renderCalendar() {
-    const first = month + '-01', last = monthEnd(month), books = monthBooks(month), ids = books.flatMap(b => b.ids);
-    const evs = eventsIn(first, last);
+  function renderPlan() {
+    const books = monthBooks(month), ids = books.flatMap(b => b.ids), u = books.every(b => b.book === '시편') ? '편' : '장';
+    const regs = pub['순원통독'].filter(r => readingOk(r) && r['시작일'] <= monthEnd(month) && r['종료일'] >= month + '-01');
+    main.innerHTML = `${monthHead()}
+      ${token ? `<div class="card"><h3>${bubble('pen')}관리자</h3>
+        ${regs.map(r => `<button type="button" class="reg" data-reading="${esc(r.id)}"><span><b>${r['책']} ${+r['시작장']}-${+r['끝장']}${unit(r['책'])}</b>${short(r['시작일'])}~${short(r['종료일'])}</span>${ic('pen')}</button>`).join('')}
+        <div class="btns"><button type="button" class="btn fig" data-reading="">${ic('book')}통독 등록</button></div></div>` : ''}
+      ${ids.length ? `<div class="card book">${figFill(count(ids) / ids.length, 'f3')}<div><span>이 달에 읽는 말씀</span><b>${books.map(b => b.book).join(', ')}</b><div class="bar"><i style="width:${count(ids) / ids.length * 100}%"></i></div><span>${ids.length}${u} 중 ${count(ids)}${u} 읽음</span></div></div>
+      <div class="card days">${DAYS.filter(d => d.date.startsWith(month)).map(dayRow).join('')}</div>`
+      : `<div class="card empty">${bubble('book')}<p class="note">${loaded ? '이 달에 읽을 말씀이 아직 등록되지 않았어요' : '불러오는 중이에요'}</p></div>`}`;
+  }
+
+  // ───────────── 다락방 일정: 달력. 날짜를 누르면 그날 일정만, 다시 누르면 한 달 전체
+  function renderEvents() {
+    const first = month + '-01', last = monthEnd(month), evs = eventsIn(first, last);
     let cells = '<i></i>'.repeat(parse(first).getDay());
     for (let d = first; d <= last; d = addDay(d, 1)) {
-      const r = BY[d], n = r ? count(r.ids) / r.ids.length : 0, ev = evs.filter(e => e['날짜'] <= d && d <= endOf(e));
-      const txt = r ? r.parts.map(p => (books.length > 1 ? p.abbr : '') + p.r + unit(p.book)).join(' ') : '';
-      cells += `<button type="button" class="cell ${n === 1 ? 'done' : ''} ${d === today ? 'now' : ''} ${d === picked ? 'pick' : ''} ${parse(d).getDay() ? '' : 'sun'}" style="--p:${Math.round(n * 100)}%" data-pick="${d}" aria-pressed="${d === picked}" aria-label="${ko(d)}${r ? ', ' + r.label + (n === 1 ? ', 다 읽음' : '') : ''}${ev.length ? ', 일정 ' + ev.length + '개' : ''}">
-        <span class="n">${+d.slice(8)}</span><span class="r">${txt}</span>${ev.length ? '<span class="dot"></span>' : ''}</button>`;
+      const ev = evs.filter(e => e['날짜'] <= d && d <= endOf(e));
+      cells += `<button type="button" class="cell ${d === today ? 'now' : ''} ${d === picked ? 'pick' : ''} ${parse(d).getDay() ? '' : 'sun'}" data-pick="${d}" aria-pressed="${d === picked}" aria-label="${ko(d)}${ev.length ? ', 일정 ' + ev.length + '개' : ''}">
+        <span class="n">${+d.slice(8)}</span>${ev.slice(0, 2).map(e => `<span class="ev">${esc(e['제목'])}</span>`).join('')}${ev.length > 2 ? `<span class="plus">+${ev.length - 2}</span>` : ''}</button>`;
     }
-    const dayEv = eventsIn(picked, picked), regs = pub['순원통독'].filter(r => readingOk(r) && r['시작일'] <= last && r['종료일'] >= first);
-    main.innerHTML = `
-      <div class="cal-head"><button type="button" data-move="-1" aria-label="이전 달">${ic('left')}</button><h1>${+month.slice(0, 4)}년 ${+month.slice(5)}월</h1><button type="button" data-move="1" aria-label="다음 달">${ic('right')}</button></div>
-      <div class="card cal">
-        <div class="book">${ids.length ? `${figFill(count(ids) / ids.length, 'f3')}<div><span>이 달에 읽는 말씀</span><b>${books.map(b => b.book).join(', ')}</b><div class="bar"><i style="width:${count(ids) / ids.length * 100}%"></i></div><span>${ids.length}${books.every(b => b.book === '시편') ? '편' : '장'} 중 ${count(ids)} 읽음</span></div>` : `<p class="note">${loaded ? '이 달에 읽을 말씀이 아직 등록되지 않았어요' : '불러오는 중이에요'}</p>`}</div>
-        <div class="grid">${[...DOW].map(w => `<span class="dow">${w}</span>`).join('')}${cells}</div>
-      </div>
-      ${token ? `<div class="card admin"><h3>${bubble('pen')}관리자</h3>
-        ${regs.map(r => `<button type="button" class="reg" data-reading="${esc(r.id)}"><span><b>${r['책']} ${+r['시작장']}-${+r['끝장']}${unit(r['책'])}</b>${short(r['시작일'])}~${short(r['종료일'])}</span>${ic('pen')}</button>`).join('')}
-        <div class="btns"><button type="button" class="btn fig" data-reading="">${ic('book')}통독 등록</button><button type="button" class="btn fig" data-event="">${ic('plus')}일정 등록</button></div></div>` : ''}
-      ${picked.startsWith(month) ? (dayEv.length ? `<h2>${bubble('calendar', 'butter')}${ko(picked)} 일정</h2><div class="card events">${dayEv.map(eventRow).join('')}</div>` : '') + readingCard(picked) : ''}
-      ${evs.length ? `<h2>${bubble('calendar', 'butter')}${+month.slice(5)}월 일정</h2><div class="card events">${evs.map(eventRow).join('')}</div>` : ''}`;
+    const list = picked ? eventsIn(picked, picked) : evs;
+    main.innerHTML = `${monthHead()}
+      <div class="card cal"><div class="grid">${[...DOW].map(w => `<span class="dow">${w}</span>`).join('')}${cells}</div></div>
+      ${token ? `<div class="btns"><button type="button" class="btn fig" data-event="">${ic('plus')}일정 등록</button></div>` : ''}
+      <h2>${bubble('calendar', 'butter')}${picked ? ko(picked) : +month.slice(5) + '월'} 일정</h2>
+      <div class="card events">${list.length ? list.map(eventRow).join('') : `<p class="note none">${loaded ? '등록된 일정이 없어요' : '불러오는 중이에요'}</p>`}</div>`;
   }
 
   function renderMe() {
@@ -295,23 +294,16 @@
         <div class="card">${bubble('clock', 'flesh')}<b>${due.length - count(due)}장</b><span class="l">오늘까지 남은 분량</span></div>
       </div>
       ${shelf.length ? `<h2>${bubble('book')}달마다 읽은 말씀</h2><div class="card shelf">${shelf.map((b, i) => `<div>${figFill(count(b.ids) / b.ids.length, 'g' + i)}<span><b>${b.book}</b>${+b.m.slice(0, 4)}년 ${+b.m.slice(5)}월</span><em>${count(b.ids)}/${b.ids.length}</em></div>`).join('')}</div>` : ''}
-      <h2>${bubble('move', 'butter')}기록 옮기기</h2>
-      <div class="card"><p class="note">체크한 기록은 이 휴대폰의 이 브라우저에만 저장돼요. 홈 화면에 추가하거나 휴대폰을 바꿀 때는 기록 코드를 복사해서 새로 연 곳에 붙여넣으세요.</p>
-        <div class="btns"><button type="button" class="btn fig" data-copy>${ic('copy')}기록 코드 복사</button></div>
-        <textarea id="code" aria-label="기록 코드" placeholder="복사한 기록 코드를 여기에 붙여넣기" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
-        <div class="btns"><button type="button" class="btn" data-import>${ic('move')}기록 불러오기</button></div>
-      </div>
+      <p class="note keep">체크한 기록은 이 휴대폰에만 저장돼요</p>
       <div class="btns">${askReset ? `<button type="button" class="btn red" data-reset="yes">${ic('trash')}정말 모두 지우기</button><button type="button" class="btn" data-reset="no">그만두기</button>` : `<button type="button" class="btn" data-reset="ask">${ic('trash')}기록 모두 지우기</button>`}
         <button type="button" class="btn" data-admin>${ic('lock')}${token ? '관리자 나가기' : '관리자 들어가기'}</button></div>`;
   }
 
-  const VIEWS = { home: renderHome, calendar: renderCalendar, me: renderMe };
+  const VIEWS = { home: renderHome, plan: renderPlan, events: renderEvents, me: renderMe };
   function render() {
-    // 다시 그려도 키보드 초점과 붙여넣던 글이 그대로 있게
+    // 다시 그려도 키보드 초점이 그대로 있게
     const a = document.activeElement, sel = a && main.contains(a) ? ['ch', 'day', 'open', 'pick', 'move'].filter(k => a.dataset[k]).map(k => `[data-${k}="${a.dataset[k]}"]`)[0] : null;
-    const typed = document.getElementById('code'), text = typed ? typed.value : '';
     VIEWS[tab]();
-    if (text && document.getElementById('code')) document.getElementById('code').value = text;
     const f = sel && main.querySelector(sel);
     if (f) f.focus({ preventScroll: true });
     just = null;
@@ -319,10 +311,12 @@
   function route() {
     const h = location.hash.slice(1);
     tab = VIEWS[h] ? h : 'home';
-    cleared.clear(); opened.clear(); more = 5; picked = today; month = today.slice(0, 7); askReset = false;
+    cleared.clear(); opened.clear(); more = 5; picked = null; month = today.slice(0, 7); askReset = false;
     document.querySelectorAll('nav.tabbar a').forEach(x => { const on = x.dataset.tab === tab; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
     hideToast(); render();
     window.scrollTo(0, 0);
+    const now = tab === 'plan' && main.querySelector('.now'); // 월말이면 오늘 줄까지 내려 줌
+    if (now && now.getBoundingClientRect().bottom > innerHeight - 90) now.scrollIntoView({ block: 'center' });
   }
 
   // ───────────── 누르기
@@ -343,10 +337,10 @@
       setMany(d.ids, on, on ? `${d.label} 체크했어요` : `${d.label} 체크를 풀었어요`);
     } else if (s.open) {
       const n = s.open; opened.has(n) ? opened.delete(n) : opened.add(n); render();
-    } else if (s.pick) { picked = s.pick; render();
+    } else if (s.pick) { picked = picked === s.pick ? null : s.pick; render();
     } else if (s.move) {
       const d = parse(month + '-01'); d.setMonth(d.getMonth() + +s.move); month = ymd(d).slice(0, 7);
-      picked = today.startsWith(month) ? today : month + '-01'; render();
+      picked = null; render();
     } else if ('reading' in s) { readingForm(pub['순원통독'].find(r => r.id === s.reading));
     } else if ('event' in s) { eventForm(pub['순원일정'].find(r => r.id === s.event));
     } else if ('admin' in s) {
@@ -355,16 +349,6 @@
     } else if ('catch' in s) {
       const ds = DAYS.filter(d => d.date < today && !isDone(d));
       setMany(ds.flatMap(d => d.ids), true, `밀린 ${ds.length}일을 모두 체크했어요`);
-    } else if ('copy' in s) {
-      const code = encode(read), box = document.getElementById('code');
-      const manual = () => { box.value = code; box.focus(); box.select(); toast('아래 칸의 코드를 길게 눌러 복사해 주세요'); };
-      navigator.clipboard ? navigator.clipboard.writeText(code).then(() => toast('기록 코드를 복사했어요'), manual) : manual();
-    } else if ('import' in s) {
-      const box = document.getElementById('code'), set = decode(box.value);
-      if (!box.value.trim()) return toast('기록 코드를 먼저 붙여넣어 주세요');
-      if (!set) return toast('코드가 잘렸거나 맞지 않아요. 전체를 다시 복사해 주세요');
-      box.value = '';
-      setMany([...set], true, `${set.size.toLocaleString()}장 기록을 불러왔어요`);
     } else if (s.reset) {
       askReset = s.reset === 'ask';
       s.reset === 'yes' ? setMany([...read], false, '기록을 모두 지웠어요') : render();
@@ -406,7 +390,7 @@
       let r;
       try { r = await post({ action: 'adminLogin', password: v.pw }); } catch (_) { throw new Error('연결하지 못했어요. 잠시 후 다시 시도해 주세요'); }
       if (!r.ok) throw new Error(r.error && r.error !== 'unauthorized' ? r.error : '비밀번호가 맞지 않아요');
-      token = r.token; store.set('dr_admin', token); location.hash = 'calendar'; toast('관리자로 들어왔어요');
+      token = r.token; store.set('dr_admin', token); location.hash = 'plan'; toast('관리자로 들어왔어요');
     } });
   }
   function readingForm(cur) {
@@ -432,7 +416,7 @@
     form.oninput = show; show();
   }
   function eventForm(cur) {
-    const e = cur || { '날짜': picked };
+    const e = cur || { '날짜': picked || (today.startsWith(month) ? today : month + '-01') };
     openSheet(cur ? '일정 수정' : '일정 등록', F('제목', '제목', inp('제목', 'text', e['제목'])) +
       `<div class="two"><div>${F('날짜', '날짜', inp('날짜', 'date', e['날짜']))}</div><div>${F('종료일', '종료일 (여러 날일 때)', inp('종료일', 'date', e['종료일']))}</div></div>
       <div class="two"><div>${F('시작', '시작 시간', inp('시작', 'time', e['시작']))}</div><div>${F('종료', '끝나는 시간', inp('종료', 'time', e['종료']))}</div></div>` +
